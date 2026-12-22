@@ -65,3 +65,28 @@ export class InspectError extends Error {
     this.status = ERRORS[code].status;
   }
 }
+
+export function toInspectError(error: unknown): InspectError {
+  if (error instanceof InspectError) return error;
+  if (error instanceof Error && error.name === "TimeoutError") {
+    return new InspectError("TIMEOUT");
+  }
+
+  // Node's fetch throws "TypeError: fetch failed" and puts the system error in `cause`.
+  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
+  if (typeof code !== "string") return new InspectError("UNREACHABLE");
+
+  if (code === "ENOTFOUND" || code === "EAI_AGAIN") {
+    return new InspectError("DNS_NOT_FOUND");
+  }
+  if (code === "ECONNREFUSED") return new InspectError("CONNECTION_REFUSED");
+  if (code.includes("TIMEOUT") || code === "ETIMEDOUT") {
+    return new InspectError("TIMEOUT");
+  }
+  // OpenSSL names: CERT_HAS_EXPIRED, UNABLE_TO_VERIFY_LEAF_SIGNATURE (an
+  // incomplete chain), INVALID_CA, ERR_TLS_CERT_ALTNAME_INVALID and so on.
+  if (/CERT|TLS|SSL|VERIFY|ISSUER|INVALID_CA/.test(code)) {
+    return new InspectError("TLS_ERROR");
+  }
+  return new InspectError("UNREACHABLE");
+}
