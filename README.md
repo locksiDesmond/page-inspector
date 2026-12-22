@@ -2,7 +2,7 @@
 
 Paste a URL and it shows the page's title, meta description, how many H1 headings it has and how many words it contains. If the URL is bad or the site can't be reached, it tells you why in plain words.
 
-Live: _link added after deploy_
+Live: https://page-inspector-azure.vercel.app
 
 ## Running it locally
 
