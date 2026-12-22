@@ -44,6 +44,28 @@ The UI is one client component with a CSS module, no UI library. The look borrow
 
 The SEO notes under a result (missing title, missing description, no H1 or more than one) weren't asked for. They felt like the obvious next question once you have the numbers.
 
+## Tests
+
+`npm test` runs 81 unit tests covering URL validation, the SSRF guard, fetching (redirects, size limits, charsets, timeouts), the HTML analysis and the API route. `fetch` and DNS are mocked, so the suite runs offline in under a second.
+
+## Known limitations
+
+- Pages that build their content with JavaScript, like many single-page apps, come back nearly empty. I read the HTML the server sends and don't run scripts.
+- There's a small DNS rebinding window. I resolve the hostname to check it, then `fetch` resolves it again to connect, so a hostile DNS server could answer differently the second time.
+- The charset comes from the `Content-Type` header only. A non-UTF-8 page that declares its charset only in `<meta charset>` may show garbled characters.
+- Text split by inline tags, like `<b>Hel</b>lo`, counts as two words.
+- Text hidden with CSS or the `hidden` attribute still counts, because I don't compute styles.
+- The DNS check before each hop runs outside the 10-second timer, so a very slow resolver can stretch a request a little past it.
+- Some sites block automated requests with a Cloudflare challenge or a 403. The tool reports that instead of trying to get around it.
+
+## What I'd do next
+
+- Offer an optional headless render with Playwright for JavaScript-heavy pages.
+- Cache results per URL for a few minutes.
+- Add the checks SEO people usually ask for next: canonical URL, robots meta, Open Graph tags, title and description length.
+- Accept a list of URLs and export the results as CSV.
+- Add a Playwright end-to-end test for the main flow.
+
 ## Errors
 
 | Code | When | Status |
@@ -61,27 +83,3 @@ The SEO notes under a result (missing title, missing description, no H1 or more 
 | `NOT_HTML` | A PDF, image, JSON and so on | 422 |
 | `TOO_LARGE` | Over 2 MB | 422 |
 | `UNREACHABLE` | Any other network failure | 502 |
-
-## Tests
-
-`npm test` runs 81 unit tests covering URL validation, the SSRF guard, fetching (redirects, size limits, charsets, timeouts), the HTML analysis and the API route. `fetch` and DNS are mocked, so the suite runs offline in under a second.
-
-## Known limitations
-
-- Pages that build their content with JavaScript, like many single-page apps, come back nearly empty. I read the HTML the server sends and don't run scripts.
-- There's a small DNS rebinding window. I resolve the hostname to check it, then `fetch` resolves it again to connect, so a hostile DNS server could answer differently the second time.
-- The charset comes from the `Content-Type` header only. A non-UTF-8 page that declares its charset only in `<meta charset>` may show garbled characters.
-- Text split by inline tags, like `<b>Hel</b>lo`, counts as two words.
-- Text hidden with CSS or the `hidden` attribute still counts, because I don't compute styles.
-- The DNS check before each hop runs outside the 10-second timer, so a very slow resolver can stretch a request a little past it.
-- Some sites block automated requests with a Cloudflare challenge or a 403. The tool reports that instead of trying to get around it.
-
-## What I'd do next
-
-- Pin the connection to the IP I checked, using an undici `Agent` with a custom `connect.lookup`. That closes the rebinding gap.
-- Rate-limit the API, since right now it's an open fetch proxy.
-- Offer an optional headless render with Playwright for JavaScript-heavy pages.
-- Cache results per URL for a few minutes.
-- Add the checks SEO people usually ask for next: canonical URL, robots meta, Open Graph tags, title and description length.
-- Accept a list of URLs and export the results as CSV.
-- Add a Playwright end-to-end test for the main flow.
